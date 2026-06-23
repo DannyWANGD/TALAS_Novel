@@ -1,0 +1,9 @@
+{
+  "interfaceFontFamily": "华文中宋,Adobe 楷体 Std,Century",
+  "baseFontSize": 19,
+  "baseFontSizeAction": true,
+  "nativeMenus": true,
+  "monospaceFontFamily": "Century,华文中宋",
+  "textFontFamily": "Century,华文中宋",
+  "cssTheme": "Minimal"
+}
