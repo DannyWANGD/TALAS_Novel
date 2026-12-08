@@ -774,9 +774,9 @@
 
 ## 当前工程状态与修订原则
 
-本项目已完成全部工程底座文件（`talas_novel_outline.md`、`characters.md`、`clue_ledger.md`、`timeline.md`、`worldbuilding.md`、`continuity.md`、`style_guide.md`、`novel_lint.py`、`chapter_context_index.md`），并已完成前五卷全 50 章定稿（累计 353,397 净汉字，50/50 零 P0/零 P1 通过 `novel_lint.py`），且全书 80 章已全面统一为四字雅题。
+本项目已完成全部工程底座文件（`talas_novel_outline.md`、`characters.md`、`clue_ledger.md`、`timeline.md`、`worldbuilding.md`、`continuity.md`、`style_guide.md`、`novel_lint.py`、`chapter_context_index.md`），并已完成前六卷全 60 章定稿（累计 417,656 净汉字，60/60 零 P0/零 P1 通过 `novel_lint.py`），且全书 80 章已全面统一为四字雅题。
 
-下一步核心任务：启动第六卷《败者西行》（第 51–60 章）章节卡与正文创作。
+下一步核心任务：启动第七卷《西海经行》（第 61–70 章）章节卡与正文创作。
 
 ## 参考资料
 
