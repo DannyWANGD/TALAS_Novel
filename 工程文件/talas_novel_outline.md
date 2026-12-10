@@ -774,9 +774,9 @@
 
 ## 当前工程状态与修订原则
 
-本项目已完成全部工程底座文件（`talas_novel_outline.md`、`characters.md`、`clue_ledger.md`、`timeline.md`、`worldbuilding.md`、`continuity.md`、`style_guide.md`、`novel_lint.py`、`chapter_context_index.md`），并已完成前六卷全 60 章定稿（累计 417,656 净汉字，60/60 零 P0/零 P1 通过 `novel_lint.py`），且全书 80 章已全面统一为四字雅题。
+本项目已完成全部工程底座文件（`talas_novel_outline.md`、`characters.md`、`clue_ledger.md`、`timeline.md`、`worldbuilding.md`、`continuity.md`、`style_guide.md`、`novel_lint.py`、`chapter_context_index.md`），并已完成前七卷全 70 章定稿（累计 477,657 净汉字，70/70 零 P0/零 P1 通过 `novel_lint.py`），且全书 80 章已全面统一为四字雅题。
 
-下一步核心任务：启动第七卷《西海经行》（第 61–70 章）章节卡与正文创作。
+下一步核心任务：启动终卷第八卷《长安不闻》（第 71–80 章）章节卡与正文创作，收束全书全部十二条悬疑线与史诗大结局。
 
 ## 参考资料
 
