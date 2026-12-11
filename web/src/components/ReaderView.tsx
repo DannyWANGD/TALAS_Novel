@@ -30,6 +30,7 @@ interface ReaderViewProps {
   onChangeSoundVolume: (v: number) => void;
   onToggleAutoSoundFollow: () => void;
   onSelectChapter: (id: number) => void;
+  onBackCover: () => void;
   onOpenQuoteCard: (text: string, ch: ChapterData) => void;
 }
 
@@ -57,6 +58,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   onChangeSoundVolume,
   onToggleAutoSoundFollow,
   onSelectChapter,
+  onBackCover,
   onOpenQuoteCard,
 }) => {
   const [chapter, setChapter] = useState<ChapterData | null>(null);
@@ -272,11 +274,11 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
       {/* DESKTOP: Fixed Left Architectural Book-Spine Rail (64px wide, 0px corners, pure hairlines) */}
       <aside className="fixed bottom-0 left-0 top-0 z-30 hidden w-16 flex-col items-center justify-between border-r border-[var(--hairline)] bg-[var(--bg)] py-7 lg:flex">
-        {/* Top Brand Spine */}
+        {/* Top Brand Spine — Click to return to Book Cover */}
         <button
-          onClick={() => setDrawerMode(drawerMode === 'toc' ? 'none' : 'toc')}
+          onClick={onBackCover}
           className="group flex flex-col items-center gap-3 text-[var(--ink)]"
-          title="打开全书目录"
+          title="返回书封首页"
         >
           <span className="flex h-6 w-6 items-center justify-center bg-[var(--accent)] text-[11px] font-semibold text-[#f6f3ec]">
             怛
@@ -365,17 +367,21 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
       {/* MOBILE & TABLET: Razor-Thin Editorial Top Header */}
       <header className="sticky top-0 z-30 flex h-13 items-center justify-between border-b border-[var(--hairline)] bg-[var(--bg)]/95 px-4 py-3 backdrop-blur-sm lg:hidden">
-        <button
-          onClick={() => setDrawerMode('toc')}
-          className="flex items-center gap-2.5 text-left"
-        >
-          <span className="flex h-5 w-5 items-center justify-center bg-[var(--accent)] text-[10px] font-semibold text-[#f6f3ec]">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onBackCover}
+            className="flex h-5 w-5 items-center justify-center bg-[var(--accent)] text-[10px] font-semibold text-[#f6f3ec]"
+            title="返回书封"
+          >
             怛
-          </span>
-          <span className="font-serif text-sm font-medium tracking-[0.14em]">
+          </button>
+          <button
+            onClick={() => setDrawerMode('toc')}
+            className="text-left font-serif text-sm font-medium tracking-[0.14em]"
+          >
             {chapter ? `第${chapter.id}章 · ${chapter.title}` : '怛罗斯川'}
-          </span>
-        </button>
+          </button>
+        </div>
 
         <div className="flex items-center gap-3 text-[var(--ink-secondary)]">
           <button onClick={onToggleSound} aria-label="环境微音">
@@ -527,6 +533,20 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
               })}
             </div>
 
+            {/* Chapter 80 Silent Museum Endpiece Art Plate */}
+            {chapter.id === 80 && (
+              <figure className="mt-16 border border-[var(--hairline)]">
+                <img
+                  src={`${import.meta.env.BASE_URL}art/epilogue.jpg`}
+                  alt="终幕画幅 · 广州南窗旧案与海风翻纸"
+                  className="h-auto w-full object-cover"
+                />
+                <figcaption className="border-t border-[var(--hairline)] px-4 py-3 text-right text-[11px] tracking-[0.22em] text-[var(--ink-muted)]">
+                  全书终 · 广州珠江口旧书斋
+                </figcaption>
+              </figure>
+            )}
+
             {/* Quiet Editorial Chapter Footer & Prev/Next Hairline Bar */}
             <footer className="mt-20 border-t border-[var(--hairline)] pt-10">
               <div className="mb-10 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--ink-muted)]">
@@ -534,6 +554,12 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                   第 {String(chapter.id).padStart(2, '0')} / {manifest.totalChapters} 章 · 划选文句可印制书笺
                 </span>
                 <div className="flex items-center gap-6">
+                  <button
+                    onClick={onBackCover}
+                    className="editorial-link tracking-[0.16em] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+                  >
+                    返回书封
+                  </button>
                   <button
                     onClick={() => onOpenQuoteCard('', chapter)}
                     className="editorial-link tracking-[0.16em] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
@@ -599,14 +625,17 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                     </div>
                   </button>
                 ) : (
-                  <div className="p-6 text-right">
+                  <button
+                    onClick={onBackCover}
+                    className="group p-6 text-right transition hover:bg-[var(--bg-subtle)]"
+                  >
                     <div className="text-[11px] tracking-[0.22em] text-[var(--accent)]">
                       全书终 · 八卷八十章
                     </div>
-                    <div className="mt-2 font-serif text-base tracking-[0.12em] text-[var(--ink-secondary)]">
-                      海风翻开崭新的一页
+                    <div className="mt-2 font-serif text-base tracking-[0.12em] text-[var(--ink-secondary)] group-hover:text-[var(--ink)]">
+                      返回艺术书封 →
                     </div>
-                  </div>
+                  </button>
                 )}
               </div>
             </footer>
