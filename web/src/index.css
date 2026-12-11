@@ -1,0 +1,145 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #f6f3ec;
+  --bg-subtle: #efeae0;
+  --ink: #1f1d1a;
+  --ink-secondary: #5a544b;
+  --ink-muted: #8c857a;
+  --hairline: #dfd9cd;
+  --hairline-strong: #c9c1b2;
+  --accent: #9b2d1f;
+  --selection-bg: rgba(155, 45, 31, 0.14);
+}
+
+[data-theme='ink'] {
+  --bg: #141311;
+  --bg-subtle: #1b1916;
+  --ink: #ddd6c7;
+  --ink-secondary: #a89f90;
+  --ink-muted: #70695e;
+  --hairline: #292622;
+  --hairline-strong: #3e3a33;
+  --accent: #b84231;
+  --selection-bg: rgba(184, 66, 49, 0.24);
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-radius: 0 !important;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+    overflow-x: hidden;
+    transition: background-color 0.45s ease, color 0.45s ease;
+  }
+
+  ::selection {
+    background: var(--selection-bg);
+    color: var(--ink);
+  }
+}
+
+.vertical-rl {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+}
+
+/* Editorial underline reveal on hover */
+.editorial-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.editorial-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.editorial-link:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* Subtle architectural scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--hairline-strong);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-muted);
+}
+
+/* Crisp reading prose typography */
+.novel-prose p {
+  text-indent: 2em;
+  text-align: justify;
+  word-break: break-word;
+  letter-spacing: 0.025em;
+}
+
+.novel-prose .excerpt-block {
+  text-indent: 0;
+  text-align: left;
+}
+
+/* Minimal audio breathing indicator */
+@keyframes subtleWave {
+  0%, 100% { transform: scaleY(0.35); opacity: 0.5; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+.wave-1 { animation: subtleWave 1.1s ease-in-out infinite; }
+.wave-2 { animation: subtleWave 1.4s ease-in-out 0.25s infinite; }
+.wave-3 { animation: subtleWave 0.95s ease-in-out 0.4s infinite; }
+
+/* Custom hairline range input */
+input[type='range'].editorial-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 1px;
+  background: var(--hairline-strong);
+  outline: none;
+}
+input[type='range'].editorial-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 9px;
+  height: 9px;
+  background: var(--ink);
+  cursor: pointer;
+}
+input[type='range'].editorial-range::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  border: none;
+  background: var(--ink);
+  cursor: pointer;
+}
