@@ -3,95 +3,38 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   《怛罗斯川》三幕情绪色彩系统（苍茫冷雪 → 朱砂暗金 → 南窗暖纸）
+   《怛罗斯川》清雅古风配色系统（宣纸日读 / 青墨夜读）
    ========================================================================== */
 
-:root,
-[data-act='1'] {
+:root {
   --font-song: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STZhongsong", "STSong", Georgia, serif;
   --font-kai: "LXGW WenKai", "STKaiti", "Kaiti SC", "KaiTi", "Noto Serif SC", serif;
-  --font-brush: "Ma Shan Zheng", "STXingkai", "华文行楷", "Xingkai SC", "Zhi Mang Xing", "STKaiti", "Kaiti SC", serif;
 
-  /* 卷一至卷三：冷雪生宣与青石墨 */
-  --bg: #f5f3ec;
-  --bg-subtle: #ece9e0;
-  --ink: #1e2827;
-  --ink-secondary: #4e5856;
-  --ink-muted: #7d8784;
-  --hairline: #dad7cd;
-  --hairline-strong: #bebbb0;
-  --accent: #9d201e;
-  --gold: #a67844;
-  --selection-bg: rgba(157, 32, 30, 0.14);
+  --bg: #f7f4ec;
+  --bg-card: #fcfaf4;
+  --bg-subtle: #efeae0;
+  --ink: #231f1b;
+  --ink-secondary: #5c544a;
+  --ink-muted: #8a8275;
+  --border: #e3dccf;
+  --border-strong: #cbc2b2;
+  --accent: #9a2b22;
+  --gold: #a6834c;
+  --selection-bg: rgba(154, 43, 34, 0.14);
 }
 
-/* 卷四至卷六：风沙麻纸、朱砂与暗金 */
-[data-act='2'] {
-  --bg: #f5efe4;
-  --bg-subtle: #ebe3d5;
-  --ink: #221d19;
-  --ink-secondary: #5a4e43;
-  --ink-muted: #8a7c6e;
-  --hairline: #ddd3c3;
-  --hairline-strong: #c5b6a1;
-  --accent: #9d201e;
-  --gold: #b47a3f;
-  --selection-bg: rgba(180, 122, 63, 0.2);
-}
-
-/* 卷七至卷八：广州南窗斜阳暖纸 */
-[data-act='3'] {
-  --bg: #f7f1e5;
-  --bg-subtle: #eee5d6;
-  --ink: #29211b;
-  --ink-secondary: #615447;
-  --ink-muted: #928373;
-  --hairline: #e2d8c7;
-  --hairline-strong: #cabda8;
-  --accent: #983d29;
-  --gold: #b6845c;
-  --selection-bg: rgba(152, 61, 41, 0.16);
-}
-
-/* 松烟夜读（按三幕微调底色冷暖） */
-[data-theme='ink'],
-[data-theme='ink'][data-act='1'] {
-  --bg: #132020;
-  --bg-subtle: #192929;
-  --ink: #dedac9;
-  --ink-secondary: #a2aba0;
-  --ink-muted: #6c7771;
-  --hairline: #233535;
-  --hairline-strong: #364e4e;
-  --accent: #df8b6f;
-  --gold: #d2a36a;
-  --selection-bg: rgba(223, 139, 111, 0.25);
-}
-
-[data-theme='ink'][data-act='2'] {
-  --bg: #161311;
-  --bg-subtle: #201b18;
-  --ink: #e2d8c6;
-  --ink-secondary: #ae9f8c;
-  --ink-muted: #76695a;
-  --hairline: #2d2621;
-  --hairline-strong: #463b32;
-  --accent: #dc7355;
-  --gold: #d69f5c;
-  --selection-bg: rgba(220, 115, 85, 0.25);
-}
-
-[data-theme='ink'][data-act='3'] {
-  --bg: #1a1613;
-  --bg-subtle: #241e1a;
-  --ink: #e5dac9;
-  --ink-secondary: #b1a18e;
-  --ink-muted: #7b6e5f;
-  --hairline: #312923;
-  --hairline-strong: #4a3f35;
-  --accent: #d98e70;
-  --gold: #c9986b;
-  --selection-bg: rgba(217, 142, 112, 0.24);
+[data-theme='ink'] {
+  --bg: #171614;
+  --bg-card: #1e1c19;
+  --bg-subtle: #25221e;
+  --ink: #dfd8ca;
+  --ink-secondary: #a89f90;
+  --ink-muted: #787064;
+  --border: #2e2b26;
+  --border-strong: #454038;
+  --accent: #c85c4c;
+  --gold: #c29e65;
+  --selection-bg: rgba(200, 92, 76, 0.24);
 }
 
 @layer base {
@@ -106,7 +49,7 @@
     color: var(--ink);
     font-family: var(--font-song);
     overflow-x: hidden;
-    transition: background-color 0.55s ease, color 0.45s ease;
+    transition: background-color 0.35s ease, color 0.35s ease;
   }
 
   ::selection {
@@ -115,16 +58,12 @@
   }
 }
 
-.font-brush {
-  font-family: var(--font-brush);
+.font-song {
+  font-family: var(--font-song);
 }
 
 .font-kai {
   font-family: var(--font-kai);
-}
-
-.font-song {
-  font-family: var(--font-song);
 }
 
 .vertical-rl {
@@ -132,53 +71,28 @@
   text-orientation: upright;
 }
 
-/* Editorial underline reveal — never override responsive display utilities */
-.editorial-link {
-  position: relative;
+/* Subtle warm Xuan-paper atmospheric wash for hero header */
+.xuan-backdrop {
+  background-image:
+    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(166, 131, 76, 0.08), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 85% 25%, rgba(154, 43, 34, 0.04), transparent 70%);
 }
 
-.editorial-link::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: -2px;
-  width: 100%;
-  height: 1px;
-  background-color: currentColor;
-  transform: scaleX(0);
-  transform-origin: right;
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+[data-theme='ink'] .xuan-backdrop {
+  background-image:
+    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(194, 158, 101, 0.07), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 85% 25%, rgba(200, 92, 76, 0.05), transparent 70%);
 }
 
-.editorial-link:hover::after {
-  transform: scaleX(1);
-  transform-origin: left;
-}
-
-/* Subtle architectural scrollbar */
-::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--hairline-strong);
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--ink-muted);
-}
-
-/* Serene book-grade prose typography */
+/* Clean, comfortable book-grade Chinese prose */
 .novel-prose p {
   text-indent: 2em;
   text-align: justify;
   line-break: strict;
   word-break: normal;
-  letter-spacing: 0.018em;
+  letter-spacing: 0.02em;
   margin-top: 0;
-  margin-bottom: 0.62em;
+  margin-bottom: 0.72em;
 }
 
 .novel-prose .excerpt-block {
@@ -186,130 +100,26 @@
   text-align: left;
 }
 
-/* Cinema cover organic breathing & fabric ripple animations */
-@keyframes coverDissolve {
-  from {
-    opacity: 0.38;
-    transform: scale(1.014);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+/* Subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-muted);
 }
 
-.cover-swap {
-  animation: coverDissolve 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+/* Hide horizontal scrollbar on volume tab strip */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
-
-@keyframes flagSheen {
-  0%, 100% {
-    transform: translate3d(-4%, -2%, 0) skewX(-6deg);
-    opacity: 0.24;
-  }
-  50% {
-    transform: translate3d(5%, 3%, 0) skewX(3deg);
-    opacity: 0.42;
-  }
-}
-
-.animate-flag-sheen {
-  animation: flagSheen 13s ease-in-out infinite;
-}
-
-@keyframes mistDrift {
-  0%, 100% {
-    transform: translate3d(-2.5%, 0, 0);
-    opacity: 0.56;
-  }
-  50% {
-    transform: translate3d(3%, -1%, 0);
-    opacity: 0.82;
-  }
-}
-
-.animate-mist-drift {
-  animation: mistDrift 18s ease-in-out infinite;
-}
-
-@keyframes sunPulse {
-  0%, 100% {
-    opacity: 0.84;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.96;
-    transform: scale(1.035);
-  }
-}
-
-.animate-sun-pulse {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: sunPulse 11s ease-in-out infinite;
-}
-
-@keyframes sunbeamBreathe {
-  0%, 100% {
-    opacity: 0.16;
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    opacity: 0.29;
-    transform: translate3d(1.2%, 0.8%, 0);
-  }
-}
-
-.animate-sunbeam {
-  animation: sunbeamBreathe 14s ease-in-out infinite;
-}
-
-.motion-paused .animate-flag-sheen,
-.motion-paused .animate-mist-drift,
-.motion-paused .animate-sun-pulse,
-.motion-paused .animate-sunbeam {
-  animation-play-state: paused !important;
-}
-
-/* Minimal audio breathing indicator */
-@keyframes subtleWave {
-  0%, 100% { transform: scaleY(0.35); opacity: 0.5; }
-  50% { transform: scaleY(1); opacity: 1; }
-}
-.wave-1 { animation: subtleWave 1.1s ease-in-out infinite; }
-.wave-2 { animation: subtleWave 1.4s ease-in-out 0.25s infinite; }
-.wave-3 { animation: subtleWave 0.95s ease-in-out 0.4s infinite; }
-
-/* Custom hairline range input */
-input[type='range'].editorial-range {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 1px;
-  background: var(--hairline-strong);
-  outline: none;
-}
-input[type='range'].editorial-range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 9px;
-  height: 9px;
-  background: var(--ink);
-  cursor: pointer;
-}
-input[type='range'].editorial-range::-moz-range-thumb {
-  width: 9px;
-  height: 9px;
-  border: none;
-  background: var(--ink);
-  cursor: pointer;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-flag-sheen,
-  .animate-mist-drift,
-  .animate-sun-pulse,
-  .animate-sunbeam,
-  .cover-swap {
-    animation: none !important;
-  }
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

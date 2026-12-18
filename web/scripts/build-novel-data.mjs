@@ -104,8 +104,8 @@ const VOLUME_META = {
     accent: '#d7b46a',
     secondary: '#5ec3cf',
     seal: '长安不闻',
-    epigraph: '背旗之日，非第五日始也。',
-    summary: '安史劫后归唐，世人已无余力听十年前旧败。重逢段秀实、追忆李嗣业与高仙芝潼关冤死、延政坊启锁黑漆箱重获苏连旧笔；杜衡终隐居广州，剜去自辩，以《西行录》与《失名者附录》迎向海风新页。',
+    epigraph: '一阵微咸的海风穿过南窗，空白麻纸翻开了新的一页。',
+    summary: '安史劫后归唐，世人已无余力听十年前旧败。重逢段秀实、追忆李嗣业与高仙芝潼关冤死、延政坊启锁黑漆箱重获苏连旧笔；杜衡终隐居广州，以《西行录》与《失名者附录》迎向海风新页。',
   },
 };
 
@@ -261,8 +261,8 @@ function main() {
 
   const manifest = {
     bookTitle: '怛罗斯川',
-    subtitle: '天宝八载至大历九年 · 盛唐西域史诗数字长卷',
-    motto: '背旗之日，非第五日始也。',
+    subtitle: '盛唐向西的最后三千里',
+    motto: '天宝八载至大历九年 · 八卷八十章盛唐西域长篇历史小说',
     totalVolumes: volumes.length,
     totalChapters: allChapters.length,
     totalCjk: grandTotalCjk,
