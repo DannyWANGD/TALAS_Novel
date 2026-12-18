@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   List,
@@ -19,6 +19,8 @@ import { ambientAudio, SOUND_PRESETS } from '../utils/ambientAudio';
 interface ReaderViewProps {
   manifest: NovelManifest;
   chapterId: number;
+  resumePosition?: boolean;
+  seamlessDrum?: boolean;
   theme: 'xuan' | 'ink';
   onToggleTheme: () => void;
   soundOn: boolean;
@@ -29,7 +31,8 @@ interface ReaderViewProps {
   onChangeSoundPreset: (p: SoundPreset) => void;
   onChangeSoundVolume: (v: number) => void;
   onToggleAutoSoundFollow: () => void;
-  onSelectChapter: (id: number) => void;
+  onSelectChapter: (id: number, isDrumBeat?: boolean) => void;
+  onCompleteBook: () => void;
   onBackCover: () => void;
   onOpenQuoteCard: (text: string, ch: ChapterData) => void;
 }
@@ -47,6 +50,8 @@ function toChineseNum(num: number): string {
 export const ReaderView: React.FC<ReaderViewProps> = ({
   manifest,
   chapterId,
+  resumePosition = false,
+  seamlessDrum = false,
   theme,
   onToggleTheme,
   soundOn,
@@ -58,6 +63,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   onChangeSoundVolume,
   onToggleAutoSoundFollow,
   onSelectChapter,
+  onCompleteBook,
   onBackCover,
   onOpenQuoteCard,
 }) => {
@@ -71,13 +77,18 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [copiedCurrent, setCopiedCurrent] = useState(false);
 
+  // Quiet collapsible literary archival slips (default closed — pure clean prose!)
+  const [showCh2Slip, setShowCh2Slip] = useState(false);
+  const [showCh79Slip, setShowCh79Slip] = useState(false);
+
   const [fontSize, setFontSize] = useState<number>(() => {
     const saved = localStorage.getItem('talas_font_size');
-    return saved ? Math.min(23, Math.max(15, Number(saved))) : 18;
+    if (saved) return Math.min(24, Math.max(16, Number(saved)));
+    return typeof window !== 'undefined' && window.innerWidth < 640 ? 18 : 19;
   });
   const [lineHeight, setLineHeight] = useState<number>(() => {
     const saved = localStorage.getItem('talas_line_height');
-    return saved ? Math.min(2.35, Math.max(1.75, Number(saved))) : 2.1;
+    return saved ? Math.min(2.3, Math.max(1.75, Number(saved))) : 1.94;
   });
 
   const [selectionState, setSelectionState] = useState<{
@@ -87,26 +98,73 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   } | null>(null);
 
   const articleRef = useRef<HTMLElement | null>(null);
+  const completedTriggeredRef = useRef<boolean>(false);
 
-  useEffect(() => {
-    localStorage.setItem('talas_font_size', String(fontSize));
-  }, [fontSize]);
+  // Scroll-anchored font resize so the current paragraph never jumps out of view
+  const handleFontSizeChange = useCallback((nextSize: number) => {
+    const clamped = Math.min(24, Math.max(16, nextSize));
+    const article = articleRef.current;
+    const anchor = article
+      ? Array.from(article.querySelectorAll<HTMLElement>('[data-block-idx]')).find(
+          (el) => el.getBoundingClientRect().bottom > 88
+        )
+      : null;
+    const prevTop = anchor ? anchor.getBoundingClientRect().top : null;
+
+    setFontSize(clamped);
+    localStorage.setItem('talas_font_size', String(clamped));
+
+    if (anchor && prevTop !== null && prevTop <= 180) {
+      requestAnimationFrame(() => {
+        const nextTop = anchor.getBoundingClientRect().top;
+        window.scrollBy(0, nextTop - prevTop);
+      });
+    }
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('talas_line_height', String(lineHeight));
   }, [lineHeight]);
 
-  // Lazy load chapter JSON
+  // Reset inline slips when chapter changes
+  useEffect(() => {
+    setShowCh2Slip(false);
+    setShowCh79Slip(false);
+    completedTriggeredRef.current = false;
+  }, [chapterId]);
+
+  // Lazy load chapter JSON & restore saved paragraph position if requested
   useEffect(() => {
     let cancelled = false;
     const padded = String(chapterId).padStart(3, '0');
+
+    const restoreOrTop = () => {
+      if (resumePosition) {
+        const savedIdx = localStorage.getItem(`talas_para_${chapterId}`);
+        if (savedIdx) {
+          requestAnimationFrame(() => {
+            const target = articleRef.current?.querySelector<HTMLElement>(
+              `[data-block-idx="${savedIdx}"]`
+            );
+            if (target) {
+              const top = target.getBoundingClientRect().top + window.scrollY - 88;
+              window.scrollTo({ top: Math.max(0, top), behavior: 'instant' as ScrollBehavior });
+              return;
+            }
+            window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+          });
+          return;
+        }
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    };
 
     const load = async () => {
       if (CHAPTER_CACHE.has(chapterId)) {
         setChapter(CHAPTER_CACHE.get(chapterId)!);
         setLoading(false);
         setError(null);
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        restoreOrTop();
         return;
       }
       setLoading(true);
@@ -119,7 +177,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
         if (!cancelled) {
           setChapter(data);
           setLoading(false);
-          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+          restoreOrTop();
         }
       } catch {
         if (!cancelled) {
@@ -144,7 +202,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [chapterId, manifest.totalChapters]);
+  }, [chapterId, manifest.totalChapters, resumePosition]);
 
   // Follow chapter atmosphere sound when audio is enabled
   useEffect(() => {
@@ -153,20 +211,45 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     }
   }, [chapter, autoSoundFollow, onChangeSoundPreset]);
 
-  // Scroll progress
+  // Scroll progress, paragraph anchor bookmarking & Chapter 80 completion unlock
   useEffect(() => {
+    let saveTimer = 0;
     const onScroll = () => {
       const docH = document.documentElement.scrollHeight - window.innerHeight;
-      if (docH <= 0) {
-        setScrollPct(100);
-        return;
+      const pct =
+        docH <= 0
+          ? 100
+          : Math.min(100, Math.max(0, Math.round((window.scrollY / docH) * 100)));
+      setScrollPct(pct);
+
+      // Unlock Act III (南窗旧纸) automatically once the reader finishes Chapter 80
+      if (chapterId === 80 && pct >= 82 && !completedTriggeredRef.current) {
+        completedTriggeredRef.current = true;
+        onCompleteBook();
       }
-      setScrollPct(Math.min(100, Math.max(0, Math.round((window.scrollY / docH) * 100))));
+
+      // Persist nearest visible paragraph for faithful resume
+      window.clearTimeout(saveTimer);
+      saveTimer = window.setTimeout(() => {
+        if (!articleRef.current || window.scrollY < 140) return;
+        const blocks = articleRef.current.querySelectorAll<HTMLElement>('[data-block-idx]');
+        for (const el of blocks) {
+          if (el.getBoundingClientRect().top >= 68) {
+            const idx = el.getAttribute('data-block-idx');
+            if (idx) localStorage.setItem(`talas_para_${chapterId}`, idx);
+            break;
+          }
+        }
+      }, 280);
     };
+
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [chapterId, loading]);
+    return () => {
+      window.clearTimeout(saveTimer);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [chapterId, loading, onCompleteBook]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -178,18 +261,18 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
         return;
       }
       if (e.key === 'Escape') {
-        setDrawerMode('none');
+        if (drawerMode !== 'none') setDrawerMode('none');
       } else if (e.key === 'ArrowLeft' && chapterId > 1) {
         ambientAudio.playPageTurn();
-        onSelectChapter(chapterId - 1);
+        onSelectChapter(chapterId - 1, false);
       } else if (e.key === 'ArrowRight' && chapterId < manifest.totalChapters) {
         ambientAudio.playPageTurn();
-        onSelectChapter(chapterId + 1);
+        onSelectChapter(chapterId + 1, chapterId === 50);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [chapterId, manifest.totalChapters, onSelectChapter]);
+  }, [chapterId, drawerMode, manifest.totalChapters, onSelectChapter]);
 
   // Subtle selection bar for quote card
   useEffect(() => {
@@ -263,7 +346,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   };
 
   return (
-    <div className="relative min-h-screen bg-[var(--bg)] text-[var(--ink)]">
+    <div className="relative min-h-screen bg-[var(--bg)] text-[var(--ink)] transition-colors duration-500">
       {/* Razor-thin 1.5px Cinnabar Progress Thread across very top */}
       <div className="fixed left-0 right-0 top-0 z-40 h-[1.5px] bg-transparent">
         <div
@@ -272,18 +355,18 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
         />
       </div>
 
-      {/* DESKTOP: Fixed Left Architectural Book-Spine Rail (64px wide, 0px corners, pure hairlines) */}
+      {/* DESKTOP: Fixed Left Architectural Book-Spine Rail (quiet, unobtrusive) */}
       <aside className="fixed bottom-0 left-0 top-0 z-30 hidden w-16 flex-col items-center justify-between border-r border-[var(--hairline)] bg-[var(--bg)] py-7 lg:flex">
-        {/* Top Brand Spine — Click to return to Book Cover */}
+        {/* Top Brand Spine — Click to return to Cinema Book Cover */}
         <button
           onClick={onBackCover}
           className="group flex flex-col items-center gap-3 text-[var(--ink)]"
-          title="返回书封首页"
+          title="返回书封"
         >
-          <span className="flex h-6 w-6 items-center justify-center bg-[var(--accent)] text-[11px] font-semibold text-[#f6f3ec]">
+          <span className="flex h-6 w-6 items-center justify-center bg-[var(--accent)] text-[11px] font-semibold text-[#ffebc6]">
             怛
           </span>
-          <span className="vertical-rl font-serif text-sm font-medium tracking-[0.38em] transition group-hover:text-[var(--accent)]">
+          <span className="vertical-rl font-song text-sm font-medium tracking-[0.38em] transition group-hover:text-[var(--accent)]">
             怛罗斯川
           </span>
         </button>
@@ -365,31 +448,41 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
         </div>
       </aside>
 
-      {/* MOBILE & TABLET: Razor-Thin Editorial Top Header */}
-      <header className="sticky top-0 z-30 flex h-13 items-center justify-between border-b border-[var(--hairline)] bg-[var(--bg)]/95 px-4 py-3 backdrop-blur-sm lg:hidden">
+      {/* MOBILE & TABLET: Slim Serene Reading Nav */}
+      <header className="sticky top-0 z-30 flex h-12 items-center justify-between border-b border-[var(--hairline)] bg-[var(--bg)] px-4 lg:hidden">
         <div className="flex items-center gap-3">
           <button
             onClick={onBackCover}
-            className="flex h-5 w-5 items-center justify-center bg-[var(--accent)] text-[10px] font-semibold text-[#f6f3ec]"
+            className="flex items-center gap-1.5 text-xs tracking-[0.14em] text-[var(--ink-secondary)] transition hover:text-[var(--ink)]"
             title="返回书封"
           >
-            怛
+            <span className="flex h-5 w-5 items-center justify-center bg-[var(--accent)] text-[10px] font-semibold text-[#ffebc6]">
+              怛
+            </span>
+            <span className="hidden xs:inline">书封</span>
           </button>
           <button
             onClick={() => setDrawerMode('toc')}
-            className="text-left font-serif text-sm font-medium tracking-[0.14em]"
+            className="max-w-[52vw] truncate text-left font-song text-sm font-normal tracking-[0.12em]"
           >
             {chapter ? `第${chapter.id}章 · ${chapter.title}` : '怛罗斯川'}
           </button>
         </div>
 
-        <div className="flex items-center gap-3 text-[var(--ink-secondary)]">
-          <button onClick={onToggleSound} aria-label="环境微音">
-            {soundOn ? (
-              <Volume2 className="h-4 w-4 stroke-[1.5] text-[var(--accent)]" />
-            ) : (
-              <VolumeX className="h-4 w-4 stroke-[1.5]" />
-            )}
+        <div className="flex items-center gap-3.5 text-[var(--ink-secondary)]">
+          <button
+            onClick={() => handleFontSizeChange(fontSize - 1)}
+            aria-label="减小字号"
+            className="text-xs tracking-wider hover:text-[var(--ink)]"
+          >
+            小
+          </button>
+          <button
+            onClick={() => handleFontSizeChange(fontSize + 1)}
+            aria-label="增大字号"
+            className="text-xs tracking-wider hover:text-[var(--ink)]"
+          >
+            大
           </button>
           <button onClick={onToggleTheme} aria-label="切换昼夜">
             {theme === 'xuan' ? (
@@ -398,20 +491,13 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
               <Sun className="h-4 w-4 stroke-[1.5]" />
             )}
           </button>
-          <button onClick={() => setDrawerMode('settings')} aria-label="排版设置">
+          <button onClick={() => setDrawerMode('settings')} aria-label="排版与微音">
             <SlidersHorizontal className="h-4 w-4 stroke-[1.5]" />
-          </button>
-          <button onClick={() => copyChapterUrl(chapterId, true)} aria-label="分享本章">
-            {copiedCurrent ? (
-              <Check className="h-4 w-4 text-[var(--accent)]" />
-            ) : (
-              <Share2 className="h-4 w-4 stroke-[1.5]" />
-            )}
           </button>
         </div>
       </header>
 
-      {/* Subtle Floating Selection Action (0px sharp ink bar) */}
+      {/* Subtle Floating Selection Action */}
       <AnimatePresence>
         {selectionState && chapter && (
           <motion.button
@@ -436,8 +522,8 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
         )}
       </AnimatePresence>
 
-      {/* MAIN EDITORIAL READING STAGE — Generous Whitespace, Direct to Prose */}
-      <main className="mx-auto max-w-[760px] px-6 pb-32 pt-12 sm:px-12 sm:pt-20 lg:pl-24">
+      {/* MAIN SERENE READING STAGE — Enters Pure Prose Immediately */}
+      <main className="mx-auto max-w-[720px] px-5 pb-28 pt-7 sm:px-10 sm:pt-14 lg:pl-24">
         {loading ? (
           <div className="flex min-h-[60vh] items-center justify-center">
             <span className="text-xs tracking-[0.35em] text-[var(--ink-muted)]">
@@ -452,59 +538,44 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           <motion.article
             ref={articleRef}
             key={chapter.id}
-            initial={{ opacity: 0, y: 10 }}
+            initial={seamlessDrum ? { opacity: 0 } : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: seamlessDrum ? 0.18 : 0.48, ease: [0.22, 1, 0.36, 1] }}
           >
-            {/* Opening Book Masthead on Chapter 1 (Quiet, Literary, Immediate) */}
-            {chapter.id === 1 && (
-              <div className="mb-14 flex flex-col justify-between gap-4 border-b border-[var(--hairline)] pb-8 sm:flex-row sm:items-end">
-                <div>
-                  <div className="text-[11px] tracking-[0.32em] text-[var(--ink-muted)]">
-                    天宝八载 — 大历九年 · 八卷八十章
+            {/* Chapter Opener: Ultra-Clean & Immediate (First line visible right near top!) */}
+            {seamlessDrum && chapter.id === 51 ? (
+              <header className="mb-8 pt-2">
+                <div className="font-kai text-xs tracking-[0.26em] text-[var(--accent)]">
+                  卷六　背旗之日　·　第五十一章　{chapter.title}
+                </div>
+              </header>
+            ) : (
+              <header className="mb-8 sm:mb-11">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <div className="font-kai text-[13px] tracking-[0.2em] text-[var(--accent)]">
+                    卷{toChineseNum(chapter.volumeId)}　{chapter.volumeTitle}　·　{chapter.yearSpan}
                   </div>
-                  <div className="mt-2 font-serif text-2xl font-light tracking-[0.35em] text-[var(--ink)]">
-                    怛罗斯川
+                  <div className="text-[11px] tracking-[0.14em] text-[var(--ink-muted)]">
+                    第{toChineseNum(chapter.id)}章 · 约 {chapter.readMinutes} 分钟
                   </div>
                 </div>
-                <div className="text-xs tracking-[0.16em] text-[var(--ink-muted)]">
-                  背旗之日，非第五日始也。
-                </div>
-              </div>
+
+                <h1 className="mt-3 font-song text-[clamp(30px,4vw,46px)] font-normal leading-[1.3] tracking-[0.18em] text-[var(--ink)]">
+                  {chapter.title}
+                </h1>
+
+                {/* Quiet volume epigraph only on Vol 2–8 openers so Ch 1 enters straight into snow */}
+                {currentVol && chapter.id === currentVol.chapterStart && chapter.id > 1 && (
+                  <p className="mt-5 border-l border-[var(--accent)]/70 pl-3.5 font-kai text-xs leading-6 tracking-[0.08em] text-[var(--ink-secondary)]">
+                    {currentVol.epigraph}
+                  </p>
+                )}
+              </header>
             )}
 
-            {/* Asymmetric Print-Magazine Chapter Opener */}
-            <header className="mb-14 border-b border-[var(--hairline)] pb-10">
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-12 sm:items-end">
-                <div className="sm:col-span-8">
-                  <div className="flex items-center gap-3 text-[11px] tracking-[0.26em] text-[var(--ink-muted)]">
-                    <span>卷{toChineseNum(chapter.volumeId)} · {chapter.volumeTitle}</span>
-                    <span>/</span>
-                    <span>第{toChineseNum(chapter.id)}章</span>
-                  </div>
-                  <h1 className="mt-4 font-serif text-3xl font-medium tracking-[0.18em] text-[var(--ink)] sm:text-5xl">
-                    {chapter.title}
-                  </h1>
-                </div>
-
-                <div className="flex flex-col gap-1 border-t border-[var(--hairline)] pt-3 text-[11px] tracking-[0.12em] text-[var(--ink-muted)] sm:col-span-4 sm:items-end sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0 sm:text-right">
-                  <span>{chapter.yearSpan}</span>
-                  <span>{chapter.location}</span>
-                  <span>{chapter.cjkCount.toLocaleString()} 字 · 约 {chapter.readMinutes} 分钟</span>
-                </div>
-              </div>
-
-              {/* Volume epigraph quietly shown on first chapter of each volume */}
-              {currentVol && chapter.id === currentVol.chapterStart && (
-                <p className="mt-7 border-l border-[var(--accent)] pl-4 text-xs leading-6 tracking-[0.08em] text-[var(--ink-secondary)]">
-                  {currentVol.epigraph}
-                </p>
-              )}
-            </header>
-
-            {/* Pure Literary Prose */}
+            {/* Pure Literary Prose (19px desktop / 18px mobile, 1.94 line-height, half-char rhythm) */}
             <div
-              className="novel-prose space-y-6 font-serif font-normal"
+              className="novel-prose font-song font-normal"
               style={{ fontSize: `${fontSize}px`, lineHeight }}
             >
               {chapter.blocks.map((block, idx) => {
@@ -512,132 +583,331 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                   return (
                     <div
                       key={idx}
-                      className="my-12 flex items-center justify-center"
+                      data-block-idx={idx}
+                      className="my-10 flex items-center justify-center"
                       aria-hidden="true"
                     >
-                      <span className="h-px w-12 bg-[var(--hairline-strong)]" />
+                      <span className="h-px w-10 bg-[var(--hairline-strong)]" />
                     </div>
                   );
                 }
+
                 if (block.type === 'excerpt') {
                   return (
                     <blockquote
                       key={idx}
-                      className="excerpt-block my-8 border-l border-[var(--accent)] py-1 pl-5 text-[0.94em] leading-relaxed text-[var(--ink-secondary)]"
+                      data-block-idx={idx}
+                      className="excerpt-block my-7 border-l border-[var(--accent)] py-1 pl-5 text-[0.94em] leading-relaxed text-[var(--ink-secondary)]"
                     >
                       {block.text}
                     </blockquote>
                   );
                 }
-                return <p key={idx}>{block.text}</p>;
+
+                const isCh2TranslationAnchor =
+                  chapter.id === 2 &&
+                  Boolean(block.text?.includes('请大唐明断其侵道之事') && block.text?.includes('其情急迫'));
+
+                const isCh79AppendixAnchor =
+                  chapter.id === 79 &&
+                  Boolean(block.text?.includes('又录张小七') && block.text?.includes('姑臧渠边老母'));
+
+                return (
+                  <React.Fragment key={idx}>
+                    <p data-block-idx={idx}>
+                      {block.text}
+                      {isCh2TranslationAnchor && (
+                        <button
+                          type="button"
+                          onClick={() => setShowCh2Slip((v) => !v)}
+                          className="ml-2 inline font-kai text-[0.76em] tracking-[0.12em] text-[var(--accent)] underline decoration-[var(--accent)]/40 underline-offset-4 transition hover:opacity-75"
+                        >
+                          {showCh2Slip ? '〔合上窄笺〕' : '〔抽看三译窄笺〕'}
+                        </button>
+                      )}
+                      {isCh79AppendixAnchor && (
+                        <button
+                          type="button"
+                          onClick={() => setShowCh79Slip((v) => !v)}
+                          className="ml-2 inline font-kai text-[0.76em] tracking-[0.12em] text-[var(--accent)] underline decoration-[var(--accent)]/40 underline-offset-4 transition hover:opacity-75"
+                        >
+                          {showCh79Slip ? '〔收起对照〕' : '〔并看卷六官册与靴底军簿〕'}
+                        </button>
+                      )}
+                    </p>
+
+                    {/* Chapter 2 Archival Pull-Out Slip: Three-Variant Translation Nuance */}
+                    <AnimatePresence initial={false}>
+                      {isCh2TranslationAnchor && showCh2Slip && (
+                        <motion.aside
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                          className="my-6 overflow-hidden"
+                        >
+                          <div className="border-y border-[var(--hairline-strong)] bg-[var(--bg-subtle)]/75 px-5 py-5 text-[14px] leading-[1.85]">
+                            <div className="mb-3 flex items-center justify-between font-kai text-xs tracking-[0.22em] text-[var(--accent)]">
+                              <span>《疑词小记》· 三译并列窄笺</span>
+                              <button
+                                type="button"
+                                onClick={() => setShowCh2Slip(false)}
+                                className="text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                              >
+                                合笺
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                              <div className="border-l border-[var(--hairline-strong)] pl-3">
+                                <div className="text-[11px] tracking-[0.16em] text-[var(--ink-muted)]">
+                                  急译军机口吻
+                                </div>
+                                <div className="mt-1 font-song text-[15px] text-[var(--ink)]">
+                                  “请大唐速断”
+                                </div>
+                                <div className="mt-1 text-xs text-[var(--ink-secondary)]">
+                                  一字定刀锋，南库点草备马即刻有了名目。
+                                </div>
+                              </div>
+                              <div className="border-l border-[var(--accent)] pl-3">
+                                <div className="text-[11px] tracking-[0.16em] text-[var(--accent)]">
+                                  苏连拆解原字
+                                </div>
+                                <div className="mt-1 font-song text-[15px] text-[var(--ink)]">
+                                  “愿大唐为我断其路”
+                                </div>
+                                <div className="mt-1 text-xs text-[var(--ink-secondary)]">
+                                  “断”系断案争讼之断，原非请兵斩首讨叛。
+                                </div>
+                              </div>
+                              <div className="border-l border-[var(--hairline-strong)] pl-3">
+                                <div className="text-[11px] tracking-[0.16em] text-[var(--ink-muted)]">
+                                  杜衡折中正译
+                                </div>
+                                <div className="mt-1 font-song text-[15px] text-[var(--ink)]">
+                                  “请大唐明断其侵道之事，其情急迫”
+                                </div>
+                                <div className="mt-1 text-xs text-[var(--ink-secondary)]">
+                                  纸面退让半寸，尾末四字却悄然递出了火种。
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </motion.aside>
+                      )}
+                    </AnimatePresence>
+
+                    {/* Chapter 79 Archival Mirror: Official Draft vs. 14-Page Boot-Sole Ledger */}
+                    <AnimatePresence initial={false}>
+                      {isCh79AppendixAnchor && showCh79Slip && (
+                        <motion.aside
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                          className="my-7 overflow-hidden"
+                        >
+                          <div className="border-y border-[var(--hairline-strong)] bg-[var(--bg-subtle)]/75 px-5 py-6 text-[14px] leading-[1.9]">
+                            <div className="mb-4 flex items-center justify-between font-kai text-xs tracking-[0.22em] text-[var(--accent)]">
+                              <span>卷六第六十章原文对照 · 官册与靴底军簿</span>
+                              <button
+                                type="button"
+                                onClick={() => setShowCh79Slip(false)}
+                                className="text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                              >
+                                合笺
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                              <div className="flex flex-col justify-between border-l border-[var(--hairline-strong)] pl-4">
+                                <div className="text-[11px] tracking-[0.2em] text-[var(--ink-muted)]">
+                                  官修战后草录 · 末栏统记
+                                </div>
+                                <div className="my-4 font-song text-base tracking-[0.16em] text-[var(--ink-secondary)]">
+                                  张小七 —— 战没未详。
+                                </div>
+                              </div>
+                              <div className="border-l border-[var(--accent)] pl-4">
+                                <div className="text-[11px] tracking-[0.2em] text-[var(--accent)]">
+                                  十四页《靴底军簿》原记
+                                </div>
+                                <div className="mt-2 font-song text-[14.5px] leading-[1.9] text-[var(--ink)]">
+                                  凉州姑臧县弩手张小七，年十七，隶安西前军弩营，天宝十载七月怛罗斯第一日射破甲重矢，中倒钩箭贯胸，殁于东岸伤兵车阵，掘井卒陈阿六收尸。
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </motion.aside>
+                      )}
+                    </AnimatePresence>
+                  </React.Fragment>
+                );
               })}
             </div>
 
             {/* Chapter 80 Silent Museum Endpiece Art Plate */}
             {chapter.id === 80 && (
-              <figure className="mt-16 border border-[var(--hairline)]">
+              <figure className="mt-14 border border-[var(--hairline)]">
                 <img
                   src={`${import.meta.env.BASE_URL}art/epilogue.jpg`}
                   alt="终幕画幅 · 广州南窗旧案与海风翻纸"
                   className="h-auto w-full object-cover"
                 />
-                <figcaption className="border-t border-[var(--hairline)] px-4 py-3 text-right text-[11px] tracking-[0.22em] text-[var(--ink-muted)]">
-                  全书终 · 广州珠江口旧书斋
+                <figcaption className="flex items-center justify-between border-t border-[var(--hairline)] px-4 py-3 font-kai text-xs tracking-[0.2em] text-[var(--ink-muted)]">
+                  <span>全书终 · 大历九年秋 · 广州南窗</span>
+                  <span className="text-[var(--accent)]">重返书封，已见旧纸新页</span>
                 </figcaption>
               </figure>
             )}
 
-            {/* Quiet Editorial Chapter Footer & Prev/Next Hairline Bar */}
-            <footer className="mt-20 border-t border-[var(--hairline)] pt-10">
-              <div className="mb-10 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--ink-muted)]">
-                <span className="tracking-[0.14em]">
-                  第 {String(chapter.id).padStart(2, '0')} / {manifest.totalChapters} 章 · 划选文句可印制书笺
-                </span>
-                <div className="flex items-center gap-6">
-                  <button
-                    onClick={onBackCover}
-                    className="editorial-link tracking-[0.16em] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
-                  >
-                    返回书封
-                  </button>
-                  <button
-                    onClick={() => onOpenQuoteCard('', chapter)}
-                    className="editorial-link tracking-[0.16em] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
-                  >
-                    印制书笺
-                  </button>
-                  <button
-                    onClick={() => copyChapterUrl(chapter.id, true)}
-                    className="editorial-link tracking-[0.16em] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
-                  >
-                    {copiedCurrent ? '链接已复制' : '复制本章链接'}
-                  </button>
-                  <button
-                    onClick={() => setDrawerMode('toc')}
-                    className="editorial-link tracking-[0.16em] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
-                  >
-                    全书目录
-                  </button>
-                </div>
-              </div>
-
-              {/* Architectural 2-column Prev / Next */}
-              <div className="grid grid-cols-1 border border-[var(--hairline)] sm:grid-cols-2">
-                {prevMeta ? (
+            {/* Quiet Editorial Chapter Footer — Special Stark Tension Beat on Chapter 50 -> 51 */}
+            <footer className="mt-16 border-t border-[var(--hairline)] pt-9">
+              {chapter.id === 50 && nextMeta ? (
+                <div className="space-y-8">
                   <button
                     onClick={() => {
                       ambientAudio.playPageTurn();
-                      onSelectChapter(prevMeta.id);
+                      onSelectChapter(51, true);
                     }}
-                    className="group border-b border-[var(--hairline)] p-6 text-left transition hover:bg-[var(--bg-subtle)] sm:border-b-0 sm:border-r"
+                    className="group flex w-full items-center justify-between border border-[var(--accent)]/60 bg-[var(--bg-subtle)]/60 px-6 py-7 text-left transition hover:border-[var(--accent)] hover:bg-[var(--bg-subtle)]"
                   >
-                    <div className="text-[11px] tracking-[0.22em] text-[var(--ink-muted)]">
-                      ← 上一章 · 第{prevMeta.id}章
+                    <div>
+                      <div className="font-kai text-xs tracking-[0.28em] text-[var(--accent)]">
+                        卷六　背旗之日 · 鼓槌落下
+                      </div>
+                      <div className="mt-2 font-song text-2xl tracking-[0.18em] text-[var(--ink)]">
+                        第五十一章　{nextMeta.title}
+                      </div>
                     </div>
-                    <div className="mt-2 font-serif text-lg font-medium tracking-[0.12em] text-[var(--ink)] transition group-hover:text-[var(--accent)]">
-                      {prevMeta.title}
-                    </div>
+                    <span className="font-song text-xl text-[var(--accent)] transition-transform duration-300 group-hover:translate-x-1.5">
+                      →
+                    </span>
                   </button>
-                ) : (
-                  <div className="hidden border-r border-[var(--hairline)] p-6 sm:block">
-                    <div className="text-[11px] tracking-[0.22em] text-[var(--ink-muted)]">
-                      卷首
-                    </div>
-                    <div className="mt-2 text-sm text-[var(--ink-muted)]">
-                      天宝八载冬 · 龟兹起卷
+
+                  <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--ink-muted)]">
+                    {prevMeta && (
+                      <button
+                        onClick={() => {
+                          ambientAudio.playPageTurn();
+                          onSelectChapter(prevMeta.id, false);
+                        }}
+                        className="editorial-link tracking-[0.16em] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+                      >
+                        ← 第{prevMeta.id}章《{prevMeta.title}》
+                      </button>
+                    )}
+                    <div className="flex items-center gap-6">
+                      <button
+                        onClick={onBackCover}
+                        className="editorial-link tracking-[0.16em] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+                      >
+                        返回书封
+                      </button>
+                      <button
+                        onClick={() => setDrawerMode('toc')}
+                        className="editorial-link tracking-[0.16em] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+                      >
+                        全书目录
+                      </button>
                     </div>
                   </div>
-                )}
+                </div>
+              ) : (
+                <>
+                  <div className="mb-8 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--ink-muted)]">
+                    <span className="tracking-[0.14em]">
+                      第 {String(chapter.id).padStart(2, '0')} / {manifest.totalChapters} 章 · 划选文句可印制书笺
+                    </span>
+                    <div className="flex items-center gap-6">
+                      <button
+                        onClick={onBackCover}
+                        className="editorial-link tracking-[0.16em] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+                      >
+                        返回书封
+                      </button>
+                      <button
+                        onClick={() => onOpenQuoteCard('', chapter)}
+                        className="editorial-link tracking-[0.16em] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+                      >
+                        印制书笺
+                      </button>
+                      <button
+                        onClick={() => copyChapterUrl(chapter.id, true)}
+                        className="editorial-link tracking-[0.16em] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+                      >
+                        {copiedCurrent ? '链接已复制' : '复制本章链接'}
+                      </button>
+                      <button
+                        onClick={() => setDrawerMode('toc')}
+                        className="editorial-link tracking-[0.16em] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+                      >
+                        全书目录
+                      </button>
+                    </div>
+                  </div>
 
-                {nextMeta ? (
-                  <button
-                    onClick={() => {
-                      ambientAudio.playPageTurn();
-                      onSelectChapter(nextMeta.id);
-                    }}
-                    className="group p-6 text-right transition hover:bg-[var(--bg-subtle)]"
-                  >
-                    <div className="text-[11px] tracking-[0.22em] text-[var(--ink-muted)]">
-                      下一章 · 第{nextMeta.id}章 →
-                    </div>
-                    <div className="mt-2 font-serif text-lg font-medium tracking-[0.12em] text-[var(--ink)] transition group-hover:text-[var(--accent)]">
-                      {nextMeta.title}
-                    </div>
-                  </button>
-                ) : (
-                  <button
-                    onClick={onBackCover}
-                    className="group p-6 text-right transition hover:bg-[var(--bg-subtle)]"
-                  >
-                    <div className="text-[11px] tracking-[0.22em] text-[var(--accent)]">
-                      全书终 · 八卷八十章
-                    </div>
-                    <div className="mt-2 font-serif text-base tracking-[0.12em] text-[var(--ink-secondary)] group-hover:text-[var(--ink)]">
-                      返回艺术书封 →
-                    </div>
-                  </button>
-                )}
-              </div>
+                  {/* Architectural 2-column Prev / Next */}
+                  <div className="grid grid-cols-1 border border-[var(--hairline)] sm:grid-cols-2">
+                    {prevMeta ? (
+                      <button
+                        onClick={() => {
+                          ambientAudio.playPageTurn();
+                          onSelectChapter(prevMeta.id, false);
+                        }}
+                        className="group border-b border-[var(--hairline)] p-6 text-left transition hover:bg-[var(--bg-subtle)] sm:border-b-0 sm:border-r"
+                      >
+                        <div className="text-[11px] tracking-[0.22em] text-[var(--ink-muted)]">
+                          ← 上一章 · 第{prevMeta.id}章
+                        </div>
+                        <div className="mt-2 font-song text-lg font-medium tracking-[0.12em] text-[var(--ink)] transition group-hover:text-[var(--accent)]">
+                          {prevMeta.title}
+                        </div>
+                      </button>
+                    ) : (
+                      <div className="hidden border-r border-[var(--hairline)] p-6 sm:block">
+                        <div className="text-[11px] tracking-[0.22em] text-[var(--ink-muted)]">
+                          卷首
+                        </div>
+                        <div className="mt-2 text-sm text-[var(--ink-muted)]">
+                          天宝八载冬 · 龟兹起卷
+                        </div>
+                      </div>
+                    )}
+
+                    {nextMeta ? (
+                      <button
+                        onClick={() => {
+                          ambientAudio.playPageTurn();
+                          onSelectChapter(nextMeta.id, false);
+                        }}
+                        className="group p-6 text-right transition hover:bg-[var(--bg-subtle)]"
+                      >
+                        <div className="text-[11px] tracking-[0.22em] text-[var(--ink-muted)]">
+                          下一章 · 第{nextMeta.id}章 →
+                        </div>
+                        <div className="mt-2 font-song text-lg font-medium tracking-[0.12em] text-[var(--ink)] transition group-hover:text-[var(--accent)]">
+                          {nextMeta.title}
+                        </div>
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          onCompleteBook();
+                          onBackCover();
+                        }}
+                        className="group p-6 text-right transition hover:bg-[var(--bg-subtle)]"
+                      >
+                        <div className="text-[11px] tracking-[0.22em] text-[var(--accent)]">
+                          全书终 · 八卷八十章
+                        </div>
+                        <div className="mt-2 font-song text-base tracking-[0.14em] text-[var(--ink)] transition group-hover:text-[var(--accent)]">
+                          合卷 · 归广州南窗 →
+                        </div>
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
             </footer>
           </motion.article>
         )}
@@ -700,7 +970,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                   {/* Colophon summary + Minimal search */}
                   <div className="border-b border-[var(--hairline)] px-6 py-4">
                     <div className="flex items-baseline justify-between">
-                      <span className="font-serif text-base font-medium tracking-[0.2em]">
+                      <span className="font-brush text-xl tracking-[0.14em]">
                         怛罗斯川
                       </span>
                       <span className="text-[11px] text-[var(--ink-muted)]">
@@ -751,7 +1021,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                                   <button
                                     onClick={() => {
                                       ambientAudio.playPageTurn();
-                                      onSelectChapter(c.id);
+                                      onSelectChapter(c.id, false);
                                       setDrawerMode('none');
                                     }}
                                     className="flex min-w-0 flex-1 items-baseline gap-3 text-left"
@@ -759,7 +1029,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                                     <span className="w-6 shrink-0 font-mono text-[11px] text-[var(--ink-muted)]">
                                       {String(c.id).padStart(2, '0')}
                                     </span>
-                                    <span className="truncate font-serif text-sm tracking-[0.1em]">
+                                    <span className="truncate font-song text-sm tracking-[0.1em]">
                                       {c.title}
                                     </span>
                                   </button>
@@ -786,7 +1056,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                   {/* Paper Mode */}
                   <div>
                     <div className="mb-3 text-[11px] tracking-[0.22em] text-[var(--ink-muted)]">
-                      纸色
+                      纸色（随三幕流转：雪宣 / 暗金 / 南窗）
                     </div>
                     <div className="grid grid-cols-2 border border-[var(--hairline)]">
                       <button
@@ -821,11 +1091,11 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                       </div>
                       <input
                         type="range"
-                        min={15}
-                        max={23}
+                        min={16}
+                        max={24}
                         step={1}
                         value={fontSize}
-                        onChange={(e) => setFontSize(Number(e.target.value))}
+                        onChange={(e) => handleFontSizeChange(Number(e.target.value))}
                         className="editorial-range w-full"
                       />
                     </div>
@@ -838,7 +1108,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                       <input
                         type="range"
                         min={1.75}
-                        max={2.35}
+                        max={2.3}
                         step={0.05}
                         value={lineHeight}
                         onChange={(e) => setLineHeight(Number(e.target.value))}
@@ -851,13 +1121,13 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                   <div className="border-t border-[var(--hairline)] pt-6">
                     <div className="mb-3 flex items-center justify-between">
                       <span className="text-[11px] tracking-[0.22em] text-[var(--ink-muted)]">
-                        环境微音（可选）
+                        环境微音（默认关闭）
                       </span>
                       <button
                         onClick={onToggleSound}
                         className={`border px-3 py-1 text-[11px] tracking-[0.18em] transition ${
                           soundOn
-                            ? 'border-[var(--accent)] bg-[var(--accent)] text-[#f6f3ec]'
+                            ? 'border-[var(--accent)] bg-[var(--accent)] text-[#ffebc6]'
                             : 'border-[var(--hairline-strong)] text-[var(--ink-secondary)] hover:border-[var(--ink)]'
                         }`}
                       >
