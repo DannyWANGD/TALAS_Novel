@@ -27,6 +27,7 @@ export interface VolumeMeta {
   accent: string;
   secondary: string;
   seal: string;
+  art: string;
   epigraph: string;
   summary: string;
 }
@@ -52,6 +53,7 @@ export interface ChapterData extends ChapterMeta {
   sound: SoundPreset;
   yearSpan: string;
   location: string;
+  volumeArt: string;
   blocks: ContentBlock[];
 }
 

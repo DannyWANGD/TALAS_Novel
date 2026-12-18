@@ -296,85 +296,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </section>
 
-      {/* SECTION 2: RENDERED CLASSICAL ARTWORK GALLERY */}
-      <section className="mx-auto max-w-[1120px] px-4 py-10 sm:px-8 sm:py-14">
-        <CloudDivider label="西域风物 · 渲染画卷" />
-
-        <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Wide Silk Road Twilight Panorama */}
-          <figure className="lg:col-span-7">
-            <ScrollFrame className="h-full">
-              <div className="flex h-full flex-col overflow-hidden">
-                <div className="overflow-hidden bg-[#1b2427]">
-                  <img
-                    src={`${base}art/panorama.jpg`}
-                    alt="河中烽燧 · 龟兹至怛罗斯青绿山水长卷"
-                    className="h-[220px] w-full object-cover object-center transition duration-700 hover:scale-[1.02] sm:h-[300px]"
-                  />
-                </div>
-                <figcaption className="flex items-center justify-between gap-3 border-t border-[var(--border)] bg-[var(--bg-card)] px-4 py-3">
-                  <div className="min-w-0">
-                    <div className="font-song text-sm font-medium tracking-[0.14em] text-[var(--ink)]">
-                      河中烽燧
-                    </div>
-                    <div className="mt-0.5 font-kai text-xs tracking-[0.1em] text-[var(--ink-muted)]">
-                      黄沙古道连雪岭，一川河水向西流
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      ambientAudio.playPageTurn();
-                      onOpenChapter(41, false);
-                    }}
-                    className="shrink-0 whitespace-nowrap text-xs tracking-[0.14em] text-[var(--accent)] hover:underline"
-                  >
-                    卷五 · 怛罗斯 →
-                  </button>
-                </figcaption>
-              </div>
-            </ScrollFrame>
-          </figure>
-
-          {/* Sunlit Guangzhou Desk Epilogue Illustration */}
-          <figure className="lg:col-span-5">
-            <ScrollFrame className="h-full">
-              <div className="flex h-full flex-col overflow-hidden">
-                <div className="overflow-hidden bg-[#2b2017]">
-                  <img
-                    src={`${base}art/epilogue.jpg`}
-                    alt="南窗旧案 · 广州秋阳与旧笺细毫"
-                    className="h-[220px] w-full object-cover object-center transition duration-700 hover:scale-[1.02] sm:h-[300px]"
-                  />
-                </div>
-                <figcaption className="flex items-center justify-between gap-3 border-t border-[var(--border)] bg-[var(--bg-card)] px-4 py-3">
-                  <div className="min-w-0">
-                    <div className="font-song text-sm font-medium tracking-[0.14em] text-[var(--ink)]">
-                      南窗旧案
-                    </div>
-                    <div className="mt-0.5 font-kai text-xs tracking-[0.1em] text-[var(--ink-muted)]">
-                      十年西行尘未歇，一窗秋阳照旧笺
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      ambientAudio.playPageTurn();
-                      onOpenChapter(71, false);
-                    }}
-                    className="shrink-0 whitespace-nowrap text-xs tracking-[0.14em] text-[var(--accent)] hover:underline"
-                  >
-                    卷八 · 归唐 →
-                  </button>
-                </figcaption>
-              </div>
-            </ScrollFrame>
-          </figure>
-        </div>
-      </section>
-
-      {/* SECTION 3: CRYSTAL-CLEAR EIGHT-VOLUME DIRECTORY */}
-      <section id="catalog" className="mx-auto max-w-[1120px] scroll-mt-16 px-4 py-10 sm:px-8 sm:py-16">
+      {/* SECTION 2: CRYSTAL-CLEAR EIGHT-VOLUME DIRECTORY */}
+      <section id="catalog" className="mx-auto max-w-[1120px] scroll-mt-16 px-4 pb-12 pt-4 sm:px-8 sm:pb-16 sm:pt-6">
         <CloudDivider label="全书目录 · 八卷八十章" />
 
         {/* Search & View Switch */}
@@ -458,12 +381,25 @@ export const HomePage: React.FC<HomePageProps> = ({
                   key={vol.id}
                   className="border border-[var(--border)] bg-[var(--bg-card)] p-5 sm:p-7"
                 >
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border)] pb-3.5">
-                    <h3 className="font-song text-lg font-medium tracking-[0.16em]">
-                      第{CN_VOL[vol.id - 1]}卷 · {vol.title}
-                    </h3>
+                  <div className="flex flex-col justify-between gap-3 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-center">
+                    <div className="flex items-center gap-3.5">
+                      <img
+                        src={`${base}${vol.art}`}
+                        alt={`第${CN_VOL[vol.id - 1]}卷《${vol.title}》画卷缩略图`}
+                        loading="lazy"
+                        className="h-12 w-24 shrink-0 border border-[var(--border-strong)] object-cover object-center sm:h-14 sm:w-28"
+                      />
+                      <div>
+                        <h3 className="font-song text-lg font-medium tracking-[0.16em]">
+                          第{CN_VOL[vol.id - 1]}卷 · {vol.title}
+                        </h3>
+                        <span className="mt-0.5 block text-xs tracking-[0.12em] text-[var(--ink-muted)]">
+                          {vol.yearSpan} · {vol.location}
+                        </span>
+                      </div>
+                    </div>
                     <span className="text-xs tracking-[0.12em] text-[var(--ink-muted)]">
-                      {vol.yearSpan} · {vol.location}
+                      第 {vol.chapterStart}–{vol.chapterEnd} 章
                     </span>
                   </div>
                   <div className="mt-2 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
@@ -519,29 +455,42 @@ export const HomePage: React.FC<HomePageProps> = ({
               })}
             </div>
 
-            {/* Active Volume Details & 10-Chapter Grid */}
+            {/* Active Volume Details (with compact miniature scroll thumbnail) & 10-Chapter Grid */}
             {currentVolume && (
               <div className="mt-5 border border-[var(--border)] bg-[var(--bg-card)] p-5 sm:p-8">
-                <div className="flex flex-col justify-between gap-3 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-end">
-                  <div>
-                    <div className="font-kai text-xs tracking-[0.2em] text-[var(--gold)]">
-                      {currentVolume.yearSpan} · {currentVolume.location}
+                <div className="flex flex-col gap-5 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <span className="font-kai text-xs tracking-[0.2em] text-[var(--gold)]">
+                        {currentVolume.yearSpan} · {currentVolume.location}
+                      </span>
+                      <span className="text-[11px] tracking-[0.1em] text-[var(--ink-muted)]">
+                        第 {currentVolume.chapterStart}–{currentVolume.chapterEnd} 章 ·{' '}
+                        {(currentVolume.cjkCount / 10000).toFixed(1)} 万字
+                      </span>
                     </div>
                     <h3 className="mt-1.5 font-song text-2xl font-medium tracking-[0.18em]">
                       第{CN_VOL[currentVolume.id - 1]}卷 · {currentVolume.title}
                     </h3>
+                    <p className="mt-3 text-sm leading-[1.85] text-[var(--ink-secondary)]">
+                      {currentVolume.summary}
+                    </p>
                   </div>
-                  <div className="text-xs tracking-[0.12em] text-[var(--ink-muted)]">
-                    第 {currentVolume.chapterStart}–{currentVolume.chapterEnd} 章 ·{' '}
-                    {(currentVolume.cjkCount / 10000).toFixed(1)} 万字
+
+                  {/* Compact, understated volume scroll thumbnail — clean breathing space, zero clash with chapter list */}
+                  <div className="w-full shrink-0 sm:w-48 md:w-56">
+                    <div className="border border-[var(--border-strong)] bg-[var(--bg)] p-1">
+                      <img
+                        key={currentVolume.id}
+                        src={`${base}${currentVolume.art}`}
+                        alt={`第${CN_VOL[currentVolume.id - 1]}卷《${currentVolume.title}》卷首画卷`}
+                        className="aspect-[16/9] w-full object-cover object-center"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <p className="mt-4 text-sm leading-[1.9] text-[var(--ink-secondary)]">
-                  {currentVolume.summary}
-                </p>
-
-                <div className="mt-6 grid grid-cols-1 gap-x-10 sm:grid-cols-2">
+                <div className="mt-5 grid grid-cols-1 gap-x-10 sm:grid-cols-2">
                   {manifest.chapters
                     .filter((c) => c.volumeId === currentVolume.id)
                     .map((ch) => {

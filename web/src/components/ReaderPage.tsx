@@ -383,6 +383,27 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
           >
+            {/* Volume Classical Scroll Painting Banner Above Chapter Title */}
+            {chapter.volumeArt && (
+              <figure className="mb-7 sm:mb-8">
+                <ScrollFrame>
+                  <div className="overflow-hidden bg-[var(--bg-subtle)]">
+                    <img
+                      src={`${import.meta.env.BASE_URL}${chapter.volumeArt}`}
+                      alt={`第${CN_VOL[chapter.volumeId - 1]}卷《${chapter.volumeTitle}》画卷`}
+                      className="aspect-[16/7] w-full object-cover object-center sm:aspect-[21/8]"
+                    />
+                  </div>
+                  <figcaption className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--bg-card)] px-3.5 py-2 font-kai text-[11px] tracking-[0.18em] text-[var(--ink-muted)]">
+                    <span className="text-[var(--ink-secondary)]">
+                      第{CN_VOL[chapter.volumeId - 1]}卷 · {chapter.volumeTitle}
+                    </span>
+                    <span>{chapter.yearSpan} · {chapter.location}</span>
+                  </figcaption>
+                </ScrollFrame>
+              </figure>
+            )}
+
             {/* Clean Classical Chapter Heading */}
             <header className="mb-8 border-b border-[var(--border)] pb-6 sm:mb-10">
               <div className="font-kai text-xs tracking-[0.2em] text-[var(--gold)]">
@@ -441,22 +462,10 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
               })}
             </div>
 
-            {/* Chapter 80 Serene Closing Painting */}
+            {/* Chapter 80 Serene Closing Colophon */}
             {chapter.id === 80 && (
               <div className="mt-12">
-                <CloudDivider label="全书终" />
-                <figure className="mt-6">
-                  <ScrollFrame>
-                    <img
-                      src={`${import.meta.env.BASE_URL}art/epilogue.jpg`}
-                      alt="广州南窗秋阳与旧笺"
-                      className="h-auto w-full object-cover"
-                    />
-                    <figcaption className="border-t border-[var(--border)] bg-[var(--bg-card)] px-4 py-2.5 text-right font-kai text-xs tracking-[0.18em] text-[var(--ink-muted)]">
-                      大历九年秋 · 广州南窗旧案
-                    </figcaption>
-                  </ScrollFrame>
-                </figure>
+                <CloudDivider label="全书终 · 大历九年秋 · 广州南窗" />
               </div>
             )}
 

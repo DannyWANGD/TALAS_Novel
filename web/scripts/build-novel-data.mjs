@@ -233,12 +233,14 @@ function main() {
       };
       allChapters.push(chapterSummary);
 
+      const volumeArt = `art/volumes/vol${volNum}.jpg`;
       const chapterPayload = {
         ...chapterSummary,
         atmosphere: meta.atmosphere,
         sound: meta.sound,
         yearSpan: meta.yearSpan,
         location: meta.location,
+        volumeArt,
         blocks,
       };
       fs.writeFileSync(
@@ -255,6 +257,7 @@ function main() {
       chapterEnd: volChapterIds[volChapterIds.length - 1],
       chapterCount: volChapterIds.length,
       cjkCount: volCjk,
+      art: `art/volumes/vol${volNum}.jpg`,
       ...meta,
     });
   }
